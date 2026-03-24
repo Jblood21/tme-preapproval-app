@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  REALTOR
+}
+
+enum LoanStatus {
+  ACTIVE
+  EXPIRED
+}
+
+enum AppraisalWaiver {
+  NONE
+  ELIGIBLE
+  CONFIRMED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      Role
+  name      String
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Loan {
+  id                  String          @id @default(cuid())
+  ariveId             String          @unique
+  borrowerFirst       String
+  borrowerLast        String
+  coBorrowerFirst     String?
+  coBorrowerLast      String?
+  loanType            String          // Conventional | FHA | VA | USDA | Reverse Mortgage
+  approvalTier        String          // Credit Pre-Qualified | Pre-Approved | Pre-Underwritten Approved
+  creditScoreDisplay  String?
+  salesPrice          Float
+  loanAmount          Float
+  downPaymentDollar   Float?
+  downPaymentPercent  Float?
+  rate                Float?
+  propertyAddress     String?
+  propertyCity        String?
+  propertyState       String?
+  propertyZip         String?
+  isTBD               Boolean         @default(false)
+  realtorEmail        String?
+  realtorName         String?
+  realtorPhone        String?
+  homeSaleContingent  Boolean         @default(false)
+  appraisalWaiver     AppraisalWaiver @default(NONE)
+  ausWaiverDetected   Boolean         @default(false)
+  status              LoanStatus      @default(ACTIVE)
+  expiresAt           DateTime
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  letters        Letter[]
+  realtorAccess  RealtorAccess[]
+}
+
+model Letter {
+  id            String   @id @default(cuid())
+  loanId        String
+  loan          Loan     @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  version       Int
+  pdfUrl        String
+  downloadCount Int      @default(0)
+  createdAt     DateTime @default(now())
+}
+
+model RealtorAccess {
+  id            String    @id @default(cuid())
+  loanId        String
+  loan          Loan      @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  realtorEmail  String
+  priceOverride Float?
+  accessedAt    DateTime?
+  createdAt     DateTime  @default(now())
+}
